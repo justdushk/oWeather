@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Weather Experience</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./src/output.css">
+</head>
+<body class="weather-clear">
+    <!-- Динамические эффекты фона -->
+    <div class="cloud-bg" id="cloudBg"></div>
+    <div class="rain-container" id="rainContainer"></div>
+    <div class="snow-container" id="snowContainer"></div>
+    <div class="stars-container" id="starsContainer"></div>
+
+    <!-- Основной контент -->
+    <div class="content-wrapper">
+        <!-- Уведомления (Toast) -->
+        <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+        <!-- Модальное окно для карты -->
+        <div id="mapModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+            <div class="glass-card w-full max-w-2xl max-h-96">
+                <div class="flex justify-between items-center p-6 border-b border-white/20">
+                    <h2 class="text-xl font-bold text-white">Местоположение города</h2>
+                    <button onclick="closeMapModal()" class="text-white hover:text-gray-300">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <div id="mapContainer" class="w-full h-80 bg-gray-800"></div>
+            </div>
+        </div>
+
+        <!-- Модальное окно с избранными -->
+        <div id="favoritesModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+            <div class="glass-card w-full max-w-md">
+                <div class="flex justify-between items-center p-6 border-b border-white/20">
+                    <h2 class="text-xl font-bold text-white">Избранные города</h2>
+                    <button onclick="closeFavoritesModal()" class="text-white hover:text-gray-300">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <div id="favoritesList" class="p-6 space-y-2 max-h-96 overflow-y-auto"></div>
+            </div>
+        </div>
+
+        <!-- Модальное окно истории -->
+        <div id="historyModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+            <div class="glass-card w-full max-w-md">
+                <div class="flex justify-between items-center p-6 border-b border-white/20">
+                    <h2 class="text-xl font-bold text-white">История поисков</h2>
+                    <button onclick="closeHistoryModal()" class="text-white hover:text-gray-300">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <div id="historyList" class="p-6 space-y-2 max-h-96 overflow-y-auto"></div>
+            </div>
+        </div>
+
+        <!-- Header с поиском -->
+        <header class="glass-effect sticky top-0 z-20 shadow-lg">
+            <div class="max-w-6xl mx-auto px-4 py-4">
+                <div class="flex flex-col gap-4">
+                    <!-- Верхняя строка -->
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
+                            <i class="fas fa-cloud-sun"></i>
+                            Weather
+                        </h1>
+                        <div class="flex gap-2">
+                            <button onclick="toggleLanguage()" id="langBtn" class="glass-effect px-3 py-2 rounded-lg text-white hover:bg-white/20 transition font-bold" title="Language / Язык">
+                                RU
+                            </button>
+                            <button onclick="openFavoritesModal()" 
+                                class="glass-effect px-3 py-2 rounded-lg text-white hover:bg-white/20 transition" 
+                                title="Избранные">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button onclick="openHistoryModal()" 
+                                class="glass-effect px-3 py-2 rounded-lg text-white hover:bg-white/20 transition" 
+                                title="История">
+                                <i class="fas fa-history"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Поиск -->
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <div class="flex-1 flex gap-2">
+                            <input type="text" id="cityInput" placeholder="Введите название города..." 
+                                class="flex-1 px-4 py-3 rounded-lg focus:outline-none transition"
+                                onkeypress="handleKeyPress(event)">
+                            <button onclick="searchCity()" 
+                                class="px-6 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition">
+                                <i class="fas fa-search"></i> Поиск
+                            </button>
+                        </div>
+                        <button onclick="getGeolocation()" 
+                            class="px-6 py-3 glass-effect text-white hover:bg-white/20 rounded-lg transition flex items-center gap-2 whitespace-nowrap">
+                            <i class="fas fa-location-dot"></i> Моя локация
+                        </button>
+                    </div>
+
+                    <!-- Единицы измерения -->
+                    <div class="flex gap-2 items-center flex-wrap">
+                        <label class="glass-effect px-3 py-2 rounded-lg text-white cursor-pointer flex items-center gap-2 hover:bg-white/20 transition">
+                            <input type="radio" name="units" value="metric" checked onchange="changeUnits('metric')">
+                            <span id="labelMetric">°C (м/с)</span>
+                        </label>
+                        <label class="glass-effect px-3 py-2 rounded-lg text-white cursor-pointer flex items-center gap-2 hover:bg-white/20 transition">
+                            <input type="radio" name="units" value="imperial" onchange="changeUnits('imperial')">
+                            <span id="labelImperial">°F (миль/ч)</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Основной контент -->
+        <main class="max-w-6xl mx-auto px-4 py-8">
+            <!-- Текущая погода -->
+            <section id="currentWeatherSection" class="glass-card p-8 mb-8 text-white">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+                    <!-- Левая часть - основная инфо -->
+                    <div class="flex-1 text-center md:text-left">
+                        <div class="text-sm text-white/80 mb-2">
+                            <span id="cityName">Загрузка...</span>
+                            <button onclick="addCurrentToFavorites()" class="ml-2 mr-2 hover:text-red-400 transition" title="В избранное">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            | 
+                            <span id="currentDate" class="ml-2">--</span>
+                        </div>
+                        <div class="temperature text-white mb-4">
+                            <span id="temperature">--</span>°
+                        </div>
+                        <div class="text-2xl font-semibold mb-2 flex items-center gap-3 justify-center md:justify-start">
+                            <span id="weatherIcon" class="text-4xl"><i class="fas fa-cloud"></i></span>
+                            <span id="weatherStatus">Загрузка...</span>
+                        </div>
+                    </div>
+
+                    <!-- Правая часть - метрики -->
+                    <div class="grid grid-cols-2 gap-4 w-full md:w-auto">
+                        <div class="glass-effect p-4 rounded-lg text-center">
+                            <div class="text-sm text-white/70 mb-2">Ощущается</div>
+                            <div class="text-2xl font-bold" id="feelsLike">--°</div>
+                        </div>
+                        <div class="glass-effect p-4 rounded-lg text-center">
+                            <div class="text-sm text-white/70 mb-2">Влажность</div>
+                            <div class="text-2xl font-bold" id="humidity">--%</div>
+                        </div>
+                        <div class="glass-effect p-4 rounded-lg text-center">
+                            <div class="text-sm text-white/70 mb-2">Ветер</div>
+                            <div class="text-2xl font-bold" id="windSpeed">-- м/с</div>
+                        </div>
+                        <div class="glass-effect p-4 rounded-lg text-center">
+                            <div class="text-sm text-white/70 mb-2">Давление</div>
+                            <div class="text-2xl font-bold" id="pressure">-- hPa</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Рекомендация -->
+                <div id="recommendationBox" class="glass-effect p-6 mt-8 rounded-lg border-l-4 border-yellow-300">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-lightbulb text-2xl text-yellow-300 mt-1"></i>
+                        <div>
+                            <h3 class="font-bold text-lg mb-2">Совет</h3>
+                            <p id="recommendation" class="text-white/90">Получение рекомендации...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Прогноз на 5 дней -->
+            <section class="mb-8">
+                <h2 class="text-2xl font-bold text-white mb-4">Прогноз на 5 дней</h2>
+                <div id="forecastContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <!-- Заполняется динамически -->
+                </div>
+            </section>
+
+            <!-- Кнопка для карты -->
+            <section class="text-center">
+                <button onclick="openMapModal()" 
+                    class="glass-card px-6 py-3 text-white hover:bg-white/30 transition rounded-lg font-semibold">
+                    <i class="fas fa-map"></i> Показать на карте
+                </button>
+            </section>
+        </main>
+
+        <!-- Подвал -->
+        <footer class="glass-effect mt-16 text-center text-white/80 py-4">
+            <p>Dynamic Weather Experience | Данные от OpenWeatherMap | © 2026</p>
+        </footer>
+    </div>
+
+    <script>
+        // ===================== КОНФИГУРАЦИЯ =====================
+        const API_KEY = 'cf46648aa4decd6b53c4e3fd33202e95'; // Замените на ваш ключ
+        const API_BASE_URL = 'https://api.openweathermap.org/data/2.5';
+        const GEO_API_URL = 'https://api.openweathermap.org/geo/1.0';
+
+        // ===================== ПЕРЕМЕННЫЕ СОСТОЯНИЯ =====================
+        let currentUnits = 'metric';
+        let currentLang = 'ru';
+        let currentWeatherData = null;
+        let currentForecastData = null;
+        let searchHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
+        let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+        let lastCity = localStorage.getItem('lastCity') || 'Moscow';
+
+        // ===================== ИНИЦИАЛИЗАЦИЯ =====================
+        document.addEventListener('DOMContentLoaded', () => {
+            searchCity(lastCity);
+            updateLanguageUI();
+        });
+
+
+        const translations = {
+            ru: {
+                searchPlaceholder: "Введите название города...",
+                searchBtn: "<i class=\"fas fa-search\"></i> Поиск",
+                myLocationBtn: "<i class=\"fas fa-location-dot\"></i> Моя локация",
+                favoritesTitle: "Избранные города",
+                historyTitle: "История поисков",
+                feelsLike: "Ощущается",
+                humidity: "Влажность",
+                wind: "Ветер",
+                pressure: "Давление",
+                forecastTitle: "Прогноз на 5 дней",
+                mapBtn: "<i class=\"fas fa-map\"></i> Показать на карте",
+                tipTitle: "Совет",
+                day: "День",
+                night: "Ночь",
+                windMetric: "м/с",
+                windImperial: "миль/ч",
+                loading: "Загрузка...",
+                days: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+            },
+            en: {
+                searchPlaceholder: "Enter city name...",
+                searchBtn: "<i class=\"fas fa-search\"></i> Search",
+                myLocationBtn: "<i class=\"fas fa-location-dot\"></i> My Location",
+                favoritesTitle: "Favorite Cities",
+                historyTitle: "Search History",
+                feelsLike: "Feels Like",
+                humidity: "Humidity",
+                wind: "Wind",
+                pressure: "Pressure",
+                forecastTitle: "5-Day Forecast",
+                mapBtn: "<i class=\"fas fa-map\"></i> Show on Map",
+                tipTitle: "Tip",
+                day: "Day",
+                night: "Night",
+                windMetric: "m/s",
+                windImperial: "mph",
+                loading: "Loading...",
+                days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ru' ? 'en' : 'ru';
+            document.getElementById('langBtn').textContent = currentLang.toUpperCase();
+            updateLanguageUI();
+            if (currentWeatherData) {
+                searchCity(currentWeatherData.name);
+            }
+        }
+
+        function updateLanguageUI() {
+            const t = translations[currentLang];
+            document.getElementById('cityInput').placeholder = t.searchPlaceholder;
+            
+            // Buttons and Labels (using querySelector where there's no ID)
+            const searchBtn = document.querySelector('button[onclick="searchCity()"]');
+            if(searchBtn) searchBtn.innerHTML = t.searchBtn;
+            
+            const locBtn = document.querySelector('button[onclick="getGeolocation()"]');
+            if(locBtn) locBtn.innerHTML = t.myLocationBtn;
+            
+            const mapBtn = document.querySelector('button[onclick="openMapModal()"]');
+            if(mapBtn) mapBtn.innerHTML = t.mapBtn;
+
+            document.getElementById('labelMetric').textContent = `°C (${t.windMetric})`;
+            document.getElementById('labelImperial').textContent = `°F (${t.windImperial})`;
+
+            // Modal Titles
+            const favModalTitle = document.querySelector('#favoritesModal h2');
+            if(favModalTitle) favModalTitle.textContent = t.favoritesTitle;
+            const histModalTitle = document.querySelector('#historyModal h2');
+            if(histModalTitle) histModalTitle.textContent = t.historyTitle;
+
+            // Section Titles
+            const forecastSectionTitle = document.querySelector('h2.text-2xl.font-bold.mb-4');
+            if(forecastSectionTitle) forecastSectionTitle.textContent = t.forecastTitle;
+
+            // Metrics Titles
+            const metrics = document.querySelectorAll('.grid.grid-cols-2 .text-sm.text-white\\/70.mb-2');
+            if(metrics.length >= 4) {
+                metrics[0].textContent = t.feelsLike;
+                metrics[1].textContent = t.humidity;
+                metrics[2].textContent = t.wind;
+                metrics[3].textContent = t.pressure;
+            }
+
+            const tipTitle = document.querySelector('#recommendationBox h3');
+            if(tipTitle) tipTitle.textContent = t.tipTitle;
+        }
+
+
+        // ===================== ОСНОВНЫЕ ФУНКЦИИ =====================
+
+        async function searchCity(city = null) {
+            const cityName = city || document.getElementById('cityInput').value.trim();
+            
+            if (!cityName) {
+                showToast('Введите название города', 'error');
+                return;
+            }
+
+            try {
+                // Получение координат города
+                const geoResponse = await fetch(
+                    `${GEO_API_URL}/direct?q=${encodeURIComponent(cityName)}&limit=1&appid=${API_KEY}`
+                );
+                
+                if (!geoResponse.ok) throw new Error('Город не найден');
+                const geoData = await geoResponse.json();
+                
+                if (geoData.length === 0) {
+                    showToast('Город не найден. Попробуйте еще раз', 'error');
+                    return;
+                }
+
+                const { lat, lon, name, country } = geoData[0];
+
+                // Получение текущей погоды
+                const weatherResponse = await fetch(
+                    `${API_BASE_URL}/weather?lat=${lat}&lon=${lon}&units=${currentUnits}&lang=${currentLang}&appid=${API_KEY}`
+                );
+                const weatherData = await weatherResponse.json();
+
+                // Получение прогноза
+                const forecastResponse = await fetch(
+                    `${API_BASE_URL}/forecast?lat=${lat}&lon=${lon}&units=${currentUnits}&lang=${currentLang}&appid=${API_KEY}`
+                );
+                const forecastData = await forecastResponse.json();
+
+                currentWeatherData = weatherData;
+                currentForecastData = forecastData;
+
+                updateUI(name, country);
+                addToHistory(name, country);
+                localStorage.setItem('lastCity', name);
+                document.getElementById('cityInput').value = '';
+
+                showToast(`Погода в городе ${name} загружена!`, 'success');
+            } catch (error) {
+                showToast(`Ошибка: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+
+        async function getGeolocation() {
+            if (!navigator.geolocation) {
+                showToast('Геолокация не поддерживается вашим браузером', 'error');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude, longitude } = position.coords;
+                    
+                    try {
+                        const response = await fetch(
+                            `${API_BASE_URL}/weather?lat=${latitude}&lon=${longitude}&units=${currentUnits}&lang=${currentLang}&appid=${API_KEY}`
+                        );
+                        const data = await response.json();
+                        currentWeatherData = data;
+
+                        const forecastResponse = await fetch(
+                            `${API_BASE_URL}/forecast?lat=${latitude}&lon=${longitude}&units=${currentUnits}&lang=${currentLang}&appid=${API_KEY}`
+                        );
+                        const forecastData = await forecastResponse.json();
+                        currentForecastData = forecastData;
+
+                        updateUI(data.name, data.sys.country);
+                        localStorage.setItem('lastCity', data.name);
+                        showToast(`Текущая локация: ${data.name}`, 'success');
+                    } catch (error) {
+                        showToast('Ошибка при получении погоды для вашей локации', 'error');
+                    }
+                },
+                (error) => {
+                    showToast(`Ошибка геолокации: ${error.message}`, 'error');
+                }
+            );
+        }
+
+        function updateUI(cityName, countryCode) {
+            if (!currentWeatherData) return;
+
+            const data = currentWeatherData;
+            const temp = Math.round(data.main.temp);
+            const feelsLike = Math.round(data.main.feels_like);
+            const humidity = data.main.humidity;
+            const windSpeed = currentUnits === 'metric' 
+                ? data.wind.speed.toFixed(1)
+                : (data.wind.speed * 2.237).toFixed(1);
+            const pressure = data.main.pressure;
+            const weatherId = data.weather[0].id;
+            const weatherMain = data.weather[0].main.toLowerCase();
+            const weatherDesc = data.weather[0].description;
+
+            // Обновление текущей погоды
+            document.getElementById('cityName').textContent = `${cityName}, ${countryCode}`;
+            document.getElementById('temperature').textContent = `${temp > 0 ? '+' : ''}${temp}`;
+            document.getElementById('feelsLike').textContent = `${feelsLike}°`;
+            document.getElementById('humidity').textContent = `${humidity}%`;
+            document.getElementById('windSpeed').textContent = currentUnits === 'metric' 
+                ? `${windSpeed} ${translations[currentLang].windMetric}`
+                : `${windSpeed} ${translations[currentLang].windImperial}`;
+            document.getElementById('pressure').textContent = `${pressure} hPa`;
+            document.getElementById('weatherStatus').textContent = weatherDesc.charAt(0).toUpperCase() + weatherDesc.slice(1);
+            document.getElementById('currentDate').textContent = formatDate(new Date(data.dt * 1000));
+
+            // Установка иконки и темы
+            setWeatherTheme(weatherId, data.sys.sunset, data.sys.sunrise, data.dt);
+            setWeatherIcon(weatherMain);
+
+            // Рекомендация
+            generateRecommendation(temp, weatherMain, humidity);
+
+            // Прогноз
+            updateForecast();
+        }
+
+        function setWeatherTheme(weatherId, sunset, sunrise, currentTime) {
+            document.body.className = document.body.className.replace(/weather-\w+/g, '').trim();
+
+            // Проверка ночи
+            if (currentTime < sunrise || currentTime > sunset) {
+                document.body.classList.add('weather-night');
+                clearWeatherEffects();
+                createStars();
+                return;
+            }
+
+            if (weatherId >= 200 && weatherId <= 299) {
+                document.body.classList.add('weather-thunderstorm');
+                clearWeatherEffects();
+                createRain();
+            } else if (weatherId >= 300 && weatherId <= 399) {
+                document.body.classList.add('weather-rain');
+                clearWeatherEffects();
+                createRain();
+            } else if (weatherId >= 500 && weatherId <= 599) {
+                document.body.classList.add('weather-rain');
+                clearWeatherEffects();
+                createRain();
+            } else if (weatherId >= 600 && weatherId <= 699) {
+                document.body.classList.add('weather-snow');
+                clearWeatherEffects();
+                createSnow();
+            } else if (weatherId >= 700 && weatherId <= 799) {
+                document.body.classList.add('weather-clouds');
+                clearWeatherEffects();
+                createClouds();
+            } else if (weatherId === 800) {
+                document.body.classList.add('weather-clear');
+                clearWeatherEffects();
+            } else {
+                document.body.classList.add('weather-clouds');
+                clearWeatherEffects();
+                createClouds();
+            }
+        }
+
+        function setWeatherIcon(weatherMain) {
+            const iconMap = {
+                'clear': '<i class="fas fa-sun sun-icon"></i>',
+                'clouds': '<i class="fas fa-cloud"></i>',
+                'rain': '<i class="fas fa-cloud-rain"></i>',
+                'drizzle': '<i class="fas fa-cloud-rain"></i>',
+                'thunderstorm': '<i class="fas fa-bolt"></i>',
+                'snow': '<i class="fas fa-snowflake"></i>',
+                'mist': '<i class="fas fa-smog"></i>',
+                'smoke': '<i class="fas fa-smog"></i>',
+                'haze': '<i class="fas fa-smog"></i>',
+                'dust': '<i class="fas fa-wind"></i>',
+                'fog': '<i class="fas fa-smog"></i>',
+                'sand': '<i class="fas fa-wind"></i>',
+                'ash': '<i class="fas fa-wind"></i>',
+                'squall': '<i class="fas fa-wind"></i>',
+                'tornado': '<i class="fas fa-tornado"></i>'
+            };
+
+            document.getElementById('weatherIcon').innerHTML = iconMap[weatherMain] || '<i class="fas fa-cloud"></i>';
+        }
+
+        function generateRecommendation(temp, weatherMain, humidity) {
+            let recommendation = '';
+
+            if (temp < 0) {
+                recommendation = '❄️ Очень холодно! Надень теплую зимнюю куртку, шапку и перчатки.';
+            } else if (temp < 10) {
+                recommendation = '🧥 Холодно! Не забудь теплую куртку и шарф.';
+            } else if (temp >= 10 && temp < 20) {
+                recommendation = '👕 Прохладная погода. Легкая куртка будет в самый раз.';
+            } else if (temp >= 20 && temp < 25) {
+                recommendation = '😊 Отличная погода! Можешь носить лёгкую одежду.';
+            } else if (temp >= 25) {
+                recommendation = '☀️ Жарко! Не забудь солнцезащитные очки, шляпу и возьми с собой воду.';
+            }
+
+            if (weatherMain === 'rain' || weatherMain === 'drizzle') {
+                recommendation += ' ☔ Не забудь зонт!';
+            } else if (weatherMain === 'thunderstorm') {
+                recommendation += ' ⛈️ Гроза! Лучше остаться дома или избегать открытых площадей.';
+            } else if (weatherMain === 'snow') {
+                recommendation += ' ⛄ Снег! Надень нескользящую обувь.';
+            }
+
+            if (humidity > 80) {
+                recommendation += ' 💧 Высокая влажность, может быть душновато.';
+            }
+
+            document.getElementById('recommendation').textContent = recommendation;
+        }
+
+        function updateForecast() {
+            if (!currentForecastData) return;
+
+            const daily = {};
+            currentForecastData.list.forEach(item => {
+                const date = new Date(item.dt * 1000).toLocaleDateString('ru-RU');
+                if (!daily[date]) {
+                    daily[date] = [];
+                }
+                daily[date].push(item);
+            });
+
+            const forecastContainer = document.getElementById('forecastContainer');
+            forecastContainer.innerHTML = '';
+
+            let dayCount = 0;
+            for (const date in daily) {
+                if (dayCount >= 5) break;
+                dayCount++;
+
+                const dayData = daily[date];
+                const tempDay = Math.round(dayData[4]?.main.temp_max || dayData[0].main.temp_max);
+                const tempNight = Math.round(dayData[0]?.main.temp_min || dayData[dayData.length - 1].main.temp_min);
+                const weather = dayData[Math.floor(dayData.length / 2)].weather[0];
+
+                const card = document.createElement('div');
+                card.className = 'glass-card p-4 text-center text-white';
+                card.innerHTML = `
+                    <div class="font-semibold mb-3">${formatDayName(new Date(dayData[0].dt * 1000))}</div>
+                    <div class="text-2xl mb-3">${getIconForWeather(weather.main.toLowerCase())}</div>
+                    <div class="text-sm text-white/70 mb-2">${weather.description}</div>
+                    <div class="flex justify-center gap-2 mb-2">
+                        <span class="font-bold">${translations[currentLang].day}: ${tempDay}°</span>
+                        <span class="font-bold">${translations[currentLang].night}: ${tempNight}°</span>
+                    </div>
+                `;
+                forecastContainer.appendChild(card);
+            }
+        }
+
+        // ===================== ЭФФЕКТЫ =====================
+
+        function clearWeatherEffects() {
+            document.getElementById('cloudBg').innerHTML = '';
+            document.getElementById('rainContainer').innerHTML = '';
+            document.getElementById('snowContainer').innerHTML = '';
+            document.getElementById('starsContainer').innerHTML = '';
+        }
+
+        function createClouds() {
+            const cloudBg = document.getElementById('cloudBg');
+            cloudBg.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                cloud.textContent = '☁️';
+                cloud.style.top = Math.random() * 60 + '%';
+                cloud.style.left = Math.random() * 100 + '%';
+                cloud.style.animationDelay = i * 0.5 + 's';
+                cloudBg.appendChild(cloud);
+            }
+        }
+
+        function createRain() {
+            const rainContainer = document.getElementById('rainContainer');
+            rainContainer.innerHTML = '';
+            for (let i = 0; i < 100; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'rain-drop';
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.top = Math.random() * 100 - 100 + '%';
+                drop.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                rainContainer.appendChild(drop);
+            }
+        }
+
+        function createSnow() {
+            const snowContainer = document.getElementById('snowContainer');
+            snowContainer.innerHTML = '';
+            const snowflakes = ['❄', '❅', '❆'];
+            for (let i = 0; i < 50; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'snowflake';
+                snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
+                snowflake.style.left = Math.random() * 100 + '%';
+                snowflake.style.fontSize = (0.5 + Math.random() * 1.5) + 'rem';
+                snowflake.style.animationDuration = (8 + Math.random() * 4) + 's';
+                snowflake.style.animationDelay = Math.random() * 2 + 's';
+                snowContainer.appendChild(snowflake);
+            }
+        }
+
+        function createStars() {
+            const starsContainer = document.getElementById('starsContainer');
+            starsContainer.innerHTML = '';
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // ===================== УПРАВЛЕНИЕ ЕДИНИЦАМИ =====================
+
+        async function changeUnits(unit) {
+            if (currentUnits === unit) return;
+            currentUnits = unit;
+            if (currentWeatherData) {
+                const lat = currentWeatherData.coord.lat;
+                const lon = currentWeatherData.coord.lon;
+                
+                try {
+                    const weatherResponse = await fetch(
+                        `${API_BASE_URL}/weather?lat=${lat}&lon=${lon}&units=${currentUnits}&lang=${currentLang}&appid=${API_KEY}`
+                    );
+                    currentWeatherData = await weatherResponse.json();
+
+                    const forecastResponse = await fetch(
+                        `${API_BASE_URL}/forecast?lat=${lat}&lon=${lon}&units=${currentUnits}&lang=${currentLang}&appid=${API_KEY}`
+                    );
+                    currentForecastData = await forecastResponse.json();
+
+                    // Restore the exact same name and country from the UI so it doesn't change
+                    const currentTitle = document.getElementById('cityName').textContent.split(',');
+                    const name = currentTitle[0].trim();
+                    const country = currentTitle[1] ? currentTitle[1].trim() : (currentWeatherData.sys.country || '');
+                    
+                    updateUI(name, country);
+                } catch (e) {
+                    console.error("Error changing units:", e);
+                }
+            }
+        }
+
+        // ===================== ИСТОРИЯ И ИЗБРАННЫЕ =====================
+
+        function addToHistory(cityName, countryCode) {
+            const entry = `${cityName}, ${countryCode}`;
+            searchHistory = searchHistory.filter(item => item !== entry);
+            searchHistory.unshift(entry);
+            if (searchHistory.length > 10) searchHistory.pop();
+            localStorage.setItem('searchHistory', JSON.stringify(searchHistory));
+            updateHistoryUI();
+        }
+
+        function addToFavorites(cityName, countryCode) {
+            const entry = `${cityName}, ${countryCode}`;
+            if (!favorites.includes(entry)) {
+                favorites.push(entry);
+                localStorage.setItem('favorites', JSON.stringify(favorites));
+                updateFavoritesUI();
+                showToast('Добавлено в избранное!', 'success');
+            }
+        }
+
+        function removeFromFavorites(cityName) {
+            favorites = favorites.filter(item => !item.startsWith(cityName));
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+            updateFavoritesUI();
+        }
+
+        function updateHistoryUI() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            searchHistory.forEach(city => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-4 py-2 glass-effect rounded-lg text-white hover:bg-white/20 transition flex justify-between items-center';
+                btn.innerHTML = `
+                    <span>${city}</span>
+                    <i class="fas fa-arrow-right"></i>
+                `;
+                btn.onclick = () => {
+                    searchCity(city.split(',')[0]);
+                    closeHistoryModal();
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        function updateFavoritesUI() {
+            const list = document.getElementById('favoritesList');
+            list.innerHTML = '';
+            favorites.forEach(city => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-3 glass-effect rounded-lg';
+                div.innerHTML = `
+                    <span class="text-white cursor-pointer" onclick="searchCity('${city.split(',')[0]}'); closeFavoritesModal();">
+                        <i class="fas fa-heart text-red-400 mr-2"></i>${city}
+                    </span>
+                    <button onclick="removeFromFavorites('${city.split(',')[0]}')" class="text-red-400 hover:text-red-300">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // ===================== МОДАЛЬНЫЕ ОКНА =====================
+
+        function openFavoritesModal() {
+            updateFavoritesUI();
+            document.getElementById('favoritesModal').classList.remove('hidden');
+        }
+
+        function closeFavoritesModal() {
+            document.getElementById('favoritesModal').classList.add('hidden');
+        }
+
+        function openHistoryModal() {
+            updateHistoryUI();
+            document.getElementById('historyModal').classList.remove('hidden');
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal').classList.add('hidden');
+        }
+
+        function openMapModal() {
+            if (!currentWeatherData) return;
+            document.getElementById('mapModal').classList.remove('hidden');
+            setTimeout(() => initializeMap(), 100);
+        }
+
+        function closeMapModal() {
+            document.getElementById('mapModal').classList.add('hidden');
+        }
+
+        function initializeMap() {
+            if (!currentWeatherData) return;
+            const { lon, lat } = currentWeatherData.coord;
+            const mapContainer = document.getElementById('mapContainer');
+            mapContainer.innerHTML = `
+                <iframe width="100%" height="100%" style="border: none; border-radius: 12px;"
+                    src="https://maps.google.com/maps?q=${lat},${lon}&z=10&output=embed" 
+                    loading="lazy">
+                </iframe>
+            `;
+        }
+
+        // ===================== УТИЛИТЫ =====================
+
+        function formatDate(date) {
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString('ru-RU', options);
+        }
+
+        function formatDayName(date) {
+            return translations[currentLang].days[date.getDay()];
+        }
+
+        function getIconForWeather(weather) {
+            const icons = {
+                'clear': '☀️',
+                'clouds': '☁️',
+                'rain': '🌧️',
+                'drizzle': '🌦️',
+                'thunderstorm': '⛈️',
+                'snow': '❄️',
+                'mist': '🌫️',
+                'smoke': '💨',
+                'haze': '🌫️',
+                'dust': '🌪️',
+                'fog': '🌫️',
+                'sand': '🌪️',
+                'ash': '💨',
+                'squall': '💨',
+                'tornado': '🌪️'
+            };
+            return icons[weather] || '🌤️';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `glass-card toast px-6 py-4 rounded-lg text-white flex items-center gap-3 max-w-sm`;
+
+            const icon = {
+                'success': '<i class="fas fa-check-circle text-green-400"></i>',
+                'error': '<i class="fas fa-exclamation-circle text-red-400"></i>',
+                'info': '<i class="fas fa-info-circle text-blue-400"></i>'
+            };
+
+            toast.innerHTML = `${icon[type]} <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                searchCity();
+            }
+        }
+
+        // Добавление текущего города в избранное (вспомогательная функция)
+        function addCurrentToFavorites() {
+            if (currentWeatherData) {
+                addToFavorites(currentWeatherData.name, currentWeatherData.sys.country);
+            }
+        }
+
+        // Закрытие модалей при клике вне области
+        window.onclick = function(event) {
+            const favModal = document.getElementById('favoritesModal');
+            const histModal = document.getElementById('historyModal');
+            const mapModal = document.getElementById('mapModal');
+
+            if (event.target === favModal) favModal.classList.add('hidden');
+            if (event.target === histModal) histModal.classList.add('hidden');
+            if (event.target === mapModal) mapModal.classList.add('hidden');
+        };
+    </script>
+</body>
+</html>

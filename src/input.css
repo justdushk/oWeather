@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply m-0 p-0 box-border;
+  }
+
+  body {
+    @apply transition-all duration-[800ms] ease-in-out min-h-screen font-sans overflow-x-hidden;
+  }
+}
+
+@layer components {
+  .glass-effect {
+    @apply bg-white/10 backdrop-blur-[10px] border border-white/20 rounded-lg;
+  }
+
+  .glass-card {
+    @apply bg-white/15 backdrop-blur-[12px] border border-white/25 rounded-[16px];
+  }
+
+  .temperature {
+    @apply text-6xl md:text-6xl font-bold leading-none;
+  }
+
+  .sun-icon {
+    @apply inline-block animate-spin-slow;
+  }
+
+  .content-wrapper {
+    @apply relative z-10;
+  }
+
+  .toast {
+    animation: slideIn 0.3s ease;
+  }
+
+  .modal {
+    animation: fadeIn 0.3s ease;
+  }
+}
+
+/* Динамические темы погоды */
+body.weather-clear {
+  @apply bg-gradient-to-br from-amber-400 to-orange-500;
+}
+
+body.weather-clouds {
+  @apply bg-gradient-to-br from-blue-400 to-slate-500;
+}
+
+body.weather-rain {
+  @apply bg-gradient-to-br from-slate-700 to-slate-900;
+}
+
+body.weather-thunderstorm {
+  @apply bg-gradient-to-br from-slate-700 to-slate-900;
+}
+
+body.weather-snow {
+  @apply bg-gradient-to-br from-blue-900 via-indigo-950 to-slate-900;
+}
+
+body.weather-night {
+  @apply bg-gradient-to-b from-slate-950 via-blue-950 to-slate-900;
+}
+
+/* Анимации */
+@keyframes slideIn {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cloud-bg {
+  @apply fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden z-0;
+}
+
+.cloud {
+  @apply animate-float-clouds opacity-30 absolute;
+  font-size: 4rem;
+}
+
+.rain-container,
+.snow-container,
+.stars-container {
+  @apply fixed top-0 left-0 w-full h-full pointer-events-none z-0;
+}
+
+.rain-drop {
+  @apply absolute w-px h-10 bg-white/60;
+}
+
+.snowflake {
+  @apply absolute text-white opacity-70;
+  font-size: 1em;
+}
+
+.star {
+  @apply absolute w-0.5 h-0.5 bg-white rounded-full animate-twinkle;
+}
+
+input, select, button {
+  @apply transition-all duration-300 ease-in-out;
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+.scroll-smooth {
+  scroll-behavior: smooth;
+}
+
+#cityInput {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  color: #1f2937 !important;
+  border: 2px solid rgba(255, 255, 255, 0.5) !important;
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+#cityInput::placeholder {
+  color: #6b7280 !important;
+  opacity: 0.9;
+}
+
+#cityInput:focus {
+  background-color: rgba(255, 255, 255, 1) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+}
+
+.shimmer {
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
